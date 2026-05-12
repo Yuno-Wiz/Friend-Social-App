@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Jordan Social App</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: #f0f2f5;
+            text-align: center;
+        }
+
+        h1 {
+            color: #1877f2;
+        }
+
+        .container {
+            width: 450px;
+            margin: auto;
+        }
+
+        input {
+            width: 45%;
+            padding: 10px;
+            margin: 5px;
+        }
+
+        button {
+            padding: 10px;
+            background: #1877f2;
+            color: white;
+            border: none;
+            cursor: pointer;
+            margin: 5px;
+        }
+
+        .post {
+            background: white;
+            padding: 10px;
+            margin-top: 10px;
+            border-radius: 10px;
+            text-align: left;
+        }
+
+        .profile {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            vertical-align: middle;
+        }
+
+        .post-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .actions {
+            margin-top: 8px;
+        }
+
+        .like, .delete {
+            cursor: pointer;
+            margin-right: 10px;
+        }
+
+        .comment-box {
+            margin-top: 10px;
+        }
+
+        .comment {
+            background: #f0f2f5;
+            padding: 5px;
+            margin-top: 5px;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+
+<body>
+
+<h1>Jordan Social App</h1>
+
+<div class="container">
+
+    <input type="text" id="nameInput" placeholder="Your name">
+    <input type="file" id="imgInput" accept="image/*">
+    <br>
+
+    <input type="text" id="postInput" placeholder="What's on your mind?">
+    <button onclick="addPost()">Post</button>
+
+    <div id="posts"></div>
+
+</div>
+
+<script>
+
+window.onload = function () {
+    loadPosts();
+};
+
+function addPost() {
+    var name = document.getElementById("nameInput").value;
+    var fileInput = document.getElementById("imgInput");
+    var text = document.getElementById("postInput").value;
+
+    if (name === "" || text === "") return;
+
+    var posts = JSON.parse(localStorage.getItem("posts")) || [];
+
+    var reader = new FileReader();
+
+    reader.onload = function() {
+        var imageData = reader.result;
+
+        var newPost = {
+            name: name,
+            img: imageData || "",
+            text: text,
+            likes: 0,
+            comments: []
+        };
+
+        posts.unshift(newPost);
+
+        localStorage.setItem("posts", JSON.stringify(posts));
+
+        document.getElementById("postInput").value = "";
+
+        loadPosts();
+    };
+
+    if (fileInput.files[0]) {
+        reader.readAsDataURL(fileInput.files[0]);
+    } else {
+        // If no image selected
+        var newPost = {
+            name: name,
+            img: "https://via.placeholder.com/40",
+            text: text,
+            likes: 0,
+            comments: []
+        };
+
+        posts.unshift(newPost);
+
+        localStorage.setItem("posts", JSON.stringify(posts));
+
+        loadPosts();
+    }
+}
+
+function loadPosts() {
+    var postsContainer = document.getElementById("posts");
+    postsContainer.innerHTML = "";
+
+    var posts = JSON.parse(localStorage.getItem("posts")) || [];
+
+    posts.forEach(function(post, index) {
+
+        var postDiv = document.createElement("div");
+        postDiv.className = "post";
+
+        postDiv.innerHTML = `
+            <div class="post-header">
+                <img class="profile" src="${post.img}">
+                <b>${post.name}</b>
+            </div>
+
+            <p>${post.text}</p>
+
+            <div class="actions">
+                <span class="like" onclick="likePost(${index})">❤️ ${post.likes}</span>
+                <span class="delete" onclick="deletePost(${index})">🗑 Delete</span>
+            </div>
+
+            <div class="comment-box">
+                <input type="text" id="c${index}" placeholder="Write a comment">
+                <button onclick="addComment(${index})">Comment</button>
+                <div id="comments${index}">
+                    ${renderComments(post.comments)}
+                </div>
+            </div>
+        `;
+
+        postsContainer.appendChild(postDiv);
+    });
+}
+
+function renderComments(comments) {
+    return comments.map(c => `<div class="comment">${c}</div>`).join("");
+}
+
+function likePost(index) {
+    var posts = JSON.parse(localStorage.getItem("posts")) || [];
+    posts[index].likes++;
+    localStorage.setItem("posts", JSON.stringify(posts));
+    loadPosts();
+}
+
+function deletePost(index) {
+    var posts = JSON.parse(localStorage.getItem("posts")) || [];
+    posts.splice(index, 1);
+    localStorage.setItem("posts", JSON.stringify(posts));
+    loadPosts();
+}
+
+function addComment(index) {
+    var input = document.getElementById("c" + index);
+    var text = input.value;
+
+    if (text === "") return;
+
+    var posts = JSON.parse(localStorage.getItem("posts")) || [];
+
+    posts[index].comments.push(text);
+
+    localStorage.setItem("posts", JSON.stringify(posts));
+
+    input.value = "";
+
+    loadPosts();
+}
+
+</script>
+
+</body>
+</html>
